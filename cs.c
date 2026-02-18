@@ -78,6 +78,7 @@
 #include "arch/LoongArch/LoongArchModule.h"
 #include "arch/Xtensa/XtensaModule.h"
 #include "arch/ARC/ARCModule.h"
+#include "arch/MELPS7700/MELPS7700Module.h"
 
 typedef struct cs_arch_config {
 	// constructor initialization
@@ -252,6 +253,13 @@ typedef struct cs_arch_config {
 		ARC_global_init, ARC_option, ~(CS_MODE_LITTLE_ENDIAN), \
 	}
 
+#define CS_ARCH_CONFIG_MELPS7700 \
+	{ \
+		MELPS7700_global_init, MELPS7700_option, \
+			~(CS_MODE_LITTLE_ENDIAN | CS_MODE_MELPS7750 | \
+			  CS_MODE_MELPS7700_LONG_M | CS_MODE_MELPS7700_LONG_X), \
+	}
+
 #ifdef CAPSTONE_USE_ARCH_REGISTRATION
 static cs_arch_config arch_configs[MAX_ARCH];
 static uint32_t all_arch;
@@ -377,6 +385,11 @@ static const cs_arch_config arch_configs[MAX_ARCH] = {
 #else
 	{ NULL, NULL, 0 },
 #endif
+#ifdef CAPSTONE_HAS_MELPS7700
+	CS_ARCH_CONFIG_MELPS7700,
+#else
+	{ NULL, NULL, 0 },
+#endif
 };
 
 // bitmask of enabled architectures
@@ -449,6 +462,9 @@ static const uint32_t all_arch = 0
 #endif
 #ifdef CAPSTONE_HAS_ARC
 				 | (1 << CS_ARCH_ARC)
+#endif
+#ifdef CAPSTONE_HAS_MELPS7700
+				 | (1 << CS_ARCH_MELPS7700)
 #endif
 	;
 #endif
@@ -685,6 +701,14 @@ void CAPSTONE_API cs_arch_register_arc(void)
 }
 
 CAPSTONE_EXPORT
+void CAPSTONE_API cs_arch_register_melps7700(void)
+{
+#if defined(CAPSTONE_USE_ARCH_REGISTRATION) && defined(CAPSTONE_HAS_MELPS7700)
+	CS_ARCH_REGISTER(MELPS7700);
+#endif
+}
+
+CAPSTONE_EXPORT
 bool CAPSTONE_API cs_support(int query)
 {
 	if (query == CS_ARCH_ALL)
@@ -700,7 +724,7 @@ bool CAPSTONE_API cs_support(int query)
 			(1 << CS_ARCH_SH) | (1 << CS_ARCH_TRICORE) |
 			(1 << CS_ARCH_ALPHA) | (1 << CS_ARCH_HPPA) |
 			(1 << CS_ARCH_LOONGARCH) | (1 << CS_ARCH_XTENSA) |
-			(1 << CS_ARCH_ARC));
+			(1 << CS_ARCH_ARC) | (1 << CS_ARCH_MELPS7700));
 
 	if ((unsigned int)query < CS_ARCH_MAX)
 		return all_arch & (1 << query);
@@ -1026,6 +1050,8 @@ static uint8_t skipdata_size(cs_struct *handle)
 		// ARC instruction's length can be 2, 4, 6 or 8 bytes,
 		// therefore, skip 2 bytes
 		return 2;
+	case CS_ARCH_MELPS7700:
+		return 1;
 	}
 }
 
@@ -1844,6 +1870,12 @@ int CAPSTONE_API cs_op_count(csh ud, const cs_insn *insn, unsigned int op_type)
 			    (arc_op_type)op_type)
 				count++;
 		break;
+	case CS_ARCH_MELPS7700:
+		for (i = 0; i < insn->detail->melps7700.op_count; i++)
+			if (insn->detail->melps7700.operands[i].type ==
+			    (melps7700_op_type)op_type)
+				count++;
+		break;
 	}
 
 	return count;
@@ -2075,6 +2107,15 @@ int CAPSTONE_API cs_op_index(csh ud, const cs_insn *insn, unsigned int op_type,
 		for (i = 0; i < insn->detail->arc.op_count; i++) {
 			if (insn->detail->arc.operands[i].type ==
 			    (arc_op_type)op_type)
+				count++;
+			if (count == post)
+				return i;
+		}
+		break;
+	case CS_ARCH_MELPS7700:
+		for (i = 0; i < insn->detail->melps7700.op_count; i++) {
+			if (insn->detail->melps7700.operands[i].type ==
+			    (melps7700_op_type)op_type)
 				count++;
 			if (count == post)
 				return i;

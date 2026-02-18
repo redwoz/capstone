@@ -506,6 +506,16 @@ static struct {
 	{ "esp8266", "Xtensa ESP8266", CS_ARCH_XTENSA, CS_MODE_XTENSA_ESP8266 },
 
 	{ "arc", "ARC Little-Endian", CS_ARCH_ARC, CS_MODE_LITTLE_ENDIAN },
+	{ "melps7700", "MELPS7700", CS_ARCH_MELPS7700,
+	  CS_MODE_LITTLE_ENDIAN },
+	{ "melps7700:7750", "MELPS7700 + 7750 extensions", CS_ARCH_MELPS7700,
+	  CS_MODE_LITTLE_ENDIAN | CS_MODE_MELPS7750 },
+	{ "melps7700:longm", "MELPS7700 + 16-bit accumulator", CS_ARCH_MELPS7700,
+	  CS_MODE_LITTLE_ENDIAN | CS_MODE_MELPS7700_LONG_M },
+	{ "melps7700:longx", "MELPS7700 + 8-bit index", CS_ARCH_MELPS7700,
+	  CS_MODE_LITTLE_ENDIAN | CS_MODE_MELPS7700_LONG_X },
+	{ "melps7700:longmx", "MELPS7700 + 16-bit accum + 8-bit index", CS_ARCH_MELPS7700,
+	  CS_MODE_LITTLE_ENDIAN | CS_MODE_MELPS7700_LONG_MX },
 
 	{ NULL }
 };
@@ -615,6 +625,8 @@ static const char *get_arch_name(cs_arch arch)
 		return "LoongArch";
 	case CS_ARCH_ARC:
 		return "ARC";
+	case CS_ARCH_MELPS7700:
+		return "MELPS7700";
 	default:
 		return NULL;
 	}
@@ -743,6 +755,9 @@ static void print_details(csh handle, cs_arch arch, cs_mode md, cs_insn *ins)
 		break;
 	case CS_ARCH_ARC:
 		print_insn_detail_arc(handle, ins);
+		break;
+	case CS_ARCH_MELPS7700:
+		print_insn_detail_melps7700(handle, ins);
 		break;
 	default:
 		break;
@@ -944,6 +959,10 @@ int main(int argc, char **argv)
 
 			if (cs_support(CS_ARCH_ARC)) {
 				printf("arc=1 ");
+			}
+
+			if (cs_support(CS_ARCH_MELPS7700)) {
+				printf("melps7700=1 ");
 			}
 
 			printf("\n");

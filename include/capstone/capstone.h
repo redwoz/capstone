@@ -106,6 +106,7 @@ typedef enum cs_arch {
 	CS_ARCH_LOONGARCH, ///< LoongArch architecture
 	CS_ARCH_XTENSA, ///< Xtensa architecture
 	CS_ARCH_ARC, ///< ARC architecture
+	CS_ARCH_MELPS7700, ///< MELPS 7700 architecture
 	CS_ARCH_MAX,
 	CS_ARCH_ALL = 0xFFFF, // All architectures - for cs_support()
 } cs_arch;
@@ -290,6 +291,13 @@ typedef enum cs_mode {
 	CS_MODE_XTENSA_ESP32 = 1 << 1, ///< Xtensa ESP32
 	CS_MODE_XTENSA_ESP32S2 = 1 << 2, ///< Xtensa ESP32S2
 	CS_MODE_XTENSA_ESP8266 = 1 << 3, ///< Xtensa ESP328266
+	CS_MODE_MELPS7750 = 1 << 1, ///< MELPS 7750 extension mode
+	CS_MODE_MELPS7700_LONG_M =
+		(1 << 2), ///< MELPS 7700, 16-bit accumulator (M=0)
+	CS_MODE_MELPS7700_LONG_X =
+		(1 << 3), ///< MELPS 7700, 16-bit index registers (X=0)
+	CS_MODE_MELPS7700_LONG_MX = CS_MODE_MELPS7700_LONG_M |
+				CS_MODE_MELPS7700_LONG_X,
 } cs_mode;
 
 typedef void *(CAPSTONE_API *cs_malloc_t)(size_t size);
@@ -467,6 +475,7 @@ typedef struct cs_opt_skipdata {
 #include "loongarch.h"
 #include "xtensa.h"
 #include "arc.h"
+#include "melps7700.h"
 
 #define MAX_IMPL_W_REGS 47
 #define MAX_IMPL_R_REGS 20
@@ -525,6 +534,7 @@ typedef struct cs_detail {
 		cs_loongarch loongarch; ///< LoongArch architecture
 		cs_xtensa xtensa; ///< Xtensa architecture
 		cs_arc arc; ///< ARC architecture
+		cs_melps7700 melps7700; ///< MELPS 7700 architecture
 	};
 } cs_detail;
 
@@ -683,6 +693,8 @@ CAPSTONE_EXPORT
 void CAPSTONE_API cs_arch_register_loongarch(void);
 CAPSTONE_EXPORT
 void CAPSTONE_API cs_arch_register_arc(void);
+CAPSTONE_EXPORT
+void CAPSTONE_API cs_arch_register_melps7700(void);
 
 /**
  This API can be used to either ask for archs supported by this library,

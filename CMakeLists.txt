@@ -106,8 +106,8 @@ if(APPLE AND NOT CAPSTONE_BUILD_MACOS_THIN)
     set(CMAKE_OSX_ARCHITECTURES "x86_64;arm64")
 endif()
 
-set(SUPPORTED_ARCHITECTURES ARM AARCH64 M68K MIPS PPC SPARC SYSTEMZ XCORE X86 TMS320C64X M680X EVM MOS65XX WASM BPF RISCV SH TRICORE ALPHA HPPA LOONGARCH XTENSA ARC)
-set(SUPPORTED_ARCHITECTURE_LABELS ARM AARCH64 M68K MIPS PowerPC Sparc SystemZ XCore x86 TMS320C64x M680x EVM MOS65XX WASM BPF RISCV SH TriCore Alpha HPPA LoongArch Xtensa ARC)
+set(SUPPORTED_ARCHITECTURES ARM AARCH64 M68K MIPS PPC SPARC SYSTEMZ XCORE X86 TMS320C64X M680X EVM MOS65XX WASM BPF RISCV SH TRICORE ALPHA HPPA LOONGARCH XTENSA ARC MELPS7700)
+set(SUPPORTED_ARCHITECTURE_LABELS ARM AARCH64 M68K MIPS PowerPC Sparc SystemZ XCore x86 TMS320C64x M680x EVM MOS65XX WASM BPF RISCV SH TriCore Alpha HPPA LoongArch Xtensa ARC MELPS7700)
 
 # If building for OSX it's best to allow CMake to handle building both architectures
 if(APPLE AND NOT CAPSTONE_BUILD_MACOS_THIN)
@@ -237,6 +237,7 @@ set(HEADERS_COMMON
     include/capstone/loongarch.h
     include/capstone/xtensa.h
     include/capstone/arc.h
+    include/capstone/melps7700.h
 )
 
 ## architecture support
@@ -758,6 +759,21 @@ if (CAPSTONE_ARC_SUPPORT)
             )
 endif ()
 
+if(CAPSTONE_MELPS7700_SUPPORT)
+    add_definitions(-DCAPSTONE_HAS_MELPS7700)
+    set(SOURCES_MELPS7700
+        arch/MELPS7700/MELPS7700Disassembler.c
+        arch/MELPS7700/MELPS7700InstPrinter.c
+        arch/MELPS7700/MELPS7700Module.c
+    )
+    set(HEADERS_MELPS7700
+        arch/MELPS7700/MELPS7700Disassembler.h
+        arch/MELPS7700/MELPS7700InstPrinter.h
+        arch/MELPS7700/MELPS7700InsnTable.inc
+        arch/MELPS7700/MELPS7700Module.h
+    )
+endif()
+
 if (CAPSTONE_OSXKERNEL_SUPPORT)
     add_definitions(-DCAPSTONE_HAS_OSXKERNEL)
 endif()
@@ -787,6 +803,7 @@ set(ALL_SOURCES
     ${SOURCES_LOONGARCH}
     ${SOURCES_XTENSA}
     ${SOURCES_ARC}
+    ${SOURCES_MELPS7700}
 )
 
 set(ALL_HEADERS
@@ -815,6 +832,7 @@ set(ALL_HEADERS
     ${HEADERS_LOONGARCH}
     ${HEADERS_XTENSA}
     ${HEADERS_ARC}
+    ${HEADERS_MELPS7700}
 )
 
 ## properties
@@ -890,6 +908,7 @@ source_group("Source\\HPPA" FILES ${SOURCES_HPPA})
 source_group("Source\\LoongArch" FILES ${SOURCES_LOONGARCH})
 source_group("Source\\Xtensa" FILES ${SOURCES_XTENSA})
 source_group("Source\\ARC" FILES ${SOURCES_ARC})
+source_group("Source\\MELPS7700" FILES ${SOURCES_MELPS7700})
 
 source_group("Include\\Common" FILES ${HEADERS_COMMON})
 source_group("Include\\Engine" FILES ${HEADERS_ENGINE})
@@ -916,6 +935,7 @@ source_group("Include\\HPPA" FILES ${HEADERS_HPPA})
 source_group("Include\\LoongArch" FILES ${HEADERS_LOONGARCH})
 source_group("Include\\Xtensa" FILES ${HEADERS_XTENSA})
 source_group("Include\\ARC" FILES ${HEADERS_ARC})
+source_group("Include\\MELPS7700" FILES ${HEADERS_MELPS7700})
 
 ## installation
 if(CAPSTONE_INSTALL)

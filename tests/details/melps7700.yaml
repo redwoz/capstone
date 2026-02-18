@@ -1,0 +1,69 @@
+test_cases:
+  -
+    input:
+      bytes: [ 0x00, 0xa9, 0x12, 0x80, 0x05 ]
+      arch: "melps7700"
+      options: [ CS_OPT_DETAIL ]
+      address: 0x0000
+    expected:
+      insns:
+        -
+          asm_text: "brk"
+        -
+          asm_text: "lda #0x12"
+        -
+          asm_text: "bra 0x000a"
+
+  -
+    input:
+      bytes: [ 0x4c, 0x34, 0x12, 0xea ]
+      arch: "melps7700"
+      options: [ CS_OPT_DETAIL ]
+      address: 0x1000
+    expected:
+      insns:
+        -
+          asm_text: "jmp 0x1234"
+        -
+          asm_text: "nop"
+
+  -
+    input:
+      bytes: [ 0xea, 0x89, 0x8a, 0xea ]
+      arch: "melps7700"
+      options: [ CS_OPT_DETAIL ]
+      address: 0x0000
+    expected:
+      insns:
+        -
+          asm_text: "nop"
+
+  -
+    input:
+      bytes: [ 0x89, 0x8a, 0x89, 0xaa, 0x89, 0x89, 0x34 ]
+      arch: "melps7700"
+      options: [ CS_OPT_DETAIL, CS_MODE_MELPS7750 ]
+      address: 0x0000
+    expected:
+      insns:
+        -
+          asm_text: "exts a"
+        -
+          asm_text: "extz a"
+        -
+          asm_text: "mpys #0x34"
+
+  -
+    input:
+      bytes: [ 0xea, 0x89, 0x8a, 0xea ]
+      arch: "melps7700"
+      options: [ CS_OPT_DETAIL, CS_MODE_MELPS7750 ]
+      address: 0x0000
+    expected:
+      insns:
+        -
+          asm_text: "nop"
+        -
+          asm_text: "exts a"
+        -
+          asm_text: "nop"

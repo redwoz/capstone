@@ -43,6 +43,7 @@ __all__ = [
     'CS_ARCH_LOONGARCH',
     'CS_ARCH_XTENSA',
     'CS_ARCH_ARC',
+    'CS_ARCH_MELPS7700',
     'CS_ARCH_ALL',
 
     'CS_MODE_LITTLE_ENDIAN',
@@ -55,6 +56,10 @@ __all__ = [
     'CS_MODE_MCLASS',
     'CS_MODE_V8',
 	'CS_MODE_APPLE_PROPRIETARY',
+    'CS_MODE_MELPS7750',
+    'CS_MODE_MELPS7700_LONG_M',
+    'CS_MODE_MELPS7700_LONG_X',
+    'CS_MODE_MELPS7700_LONG_MX',
     'CS_MODE_V9',
     'CS_MODE_QPX',
     'CS_MODE_SPE',
@@ -323,7 +328,8 @@ CS_ARCH_HPPA = 19
 CS_ARCH_LOONGARCH = 20
 CS_ARCH_XTENSA = 21
 CS_ARCH_ARC = 22
-CS_ARCH_MAX = 22
+CS_ARCH_MELPS7700 = 23
+CS_ARCH_MAX = 23
 CS_ARCH_ALL = 0xFFFF
 
 CS_MODE_AARCH64_ISA_BITS = 0x00fffff8
@@ -339,6 +345,10 @@ CS_MODE_THUMB = (1 << 4)       # ARM's Thumb mode, including Thumb-2
 CS_MODE_MCLASS = (1 << 5)      # ARM's Cortex-M series
 CS_MODE_V8 = (1 << 6)          # ARMv8 A32 encodings for ARM
 CS_MODE_APPLE_PROPRIETARY = (1 << CS_MODE_VENDOR_AARCH64_BIT0)  # Apple proprietary AArch64 instructions like AMX, MUL53, and others.
+CS_MODE_MELPS7750 = (1 << 1)
+CS_MODE_MELPS7700_LONG_M = (1 << 2)    # MELPS7700 16-bit accumulator (M=0)
+CS_MODE_MELPS7700_LONG_X = (1 << 3)    # MELPS7700 8-bit index (X=1)
+CS_MODE_MELPS7700_LONG_MX = CS_MODE_MELPS7700_LONG_M | CS_MODE_MELPS7700_LONG_X
 CS_MODE_MICRO = (1 << 4)       # MicroMips mode (MIPS architecture)
 CS_MODE_MIPS3 = (1 << 5)       # Mips III ISA
 CS_MODE_MIPS32R6 = (1 << 6)    # Mips32r6 ISA
@@ -1569,7 +1579,7 @@ def debug():
         'bpf': CS_ARCH_BPF, 'riscv': CS_ARCH_RISCV, 'tricore': CS_ARCH_TRICORE,
         'wasm': CS_ARCH_WASM, 'sh': CS_ARCH_SH, 'alpha': CS_ARCH_ALPHA,
         'hppa': CS_ARCH_HPPA, 'loongarch': CS_ARCH_LOONGARCH, 'xtensa': CS_ARCH_XTENSA,
-        'arc': CS_ARCH_ARC
+        'arc': CS_ARCH_ARC, 'melps7700': CS_ARCH_MELPS7700
     }
 
     all_archs = ""
