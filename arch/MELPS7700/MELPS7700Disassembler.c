@@ -191,11 +191,17 @@ static uint8_t imm_operand_bytes(melps7700_insn insn, const melps7700_info *info
 	case MELPS7700_INS_LDA:
 	case MELPS7700_INS_ORA:
 	case MELPS7700_INS_SBC:
+	/* Multiply/divide/rotate — also depends on M flag. */
+	case MELPS7700_INS_MPY:
+	case MELPS7700_INS_DIV:
+	case MELPS7700_INS_MPYS:
+	case MELPS7700_INS_DIVS:
+	case MELPS7700_INS_RLA:
 		/* long_m=0 (default, M=1) → 8-bit → 1 byte
 		 * long_m=1 (M=0, set by CLM/CLP) → 16-bit → 2 bytes */
 		return info->long_m ? 2 : 1;
 
-	/* Always 8-bit immediates: SEP, CLP, LDT, RLA, etc. */
+	/* Always 8-bit immediates: SEP, CLP, LDT, etc. */
 	default:
 		return 1;
 	}
@@ -230,15 +236,19 @@ static uint8_t mode_operand_bytes(melps7700_addr_mode am, melps7700_insn insn,
 	case MELPS7700_AM_ABS_IND:
 	case MELPS7700_AM_ABS_X_IND:
 	case MELPS7700_AM_L_ABS:
-	case MELPS7700_AM_BIT_DIR:
 		return 2;
+	/* BIT modes: mask operand is 1 byte (m=1) or 2 bytes (m=0). */
+	case MELPS7700_AM_BIT_DIR:
+		return 1 + (info->long_m ? 2 : 1);       /* dir + mask */
 	case MELPS7700_AM_ABL:
 	case MELPS7700_AM_ABL_X:
-	case MELPS7700_AM_BIT_REL_DIR:
-	case MELPS7700_AM_BIT_ABS:
 		return 3;
+	case MELPS7700_AM_BIT_ABS:
+		return 2 + (info->long_m ? 2 : 1);       /* abs + mask */
+	case MELPS7700_AM_BIT_REL_DIR:
+		return 1 + (info->long_m ? 2 : 1) + 1;  /* dir + mask + rel */
 	case MELPS7700_AM_BIT_REL_ABS:
-		return 4;
+		return 2 + (info->long_m ? 2 : 1) + 1;  /* abs + mask + rel */
 	}
 }
 
@@ -271,9 +281,13 @@ static void fill_detail(const uint8_t *data, melps7700_addr_mode am,
 	/* Handle instructions with non-standard operand layouts */
 	if (insn == MELPS7700_INS_LDM) {
 		uint8_t addr_bytes = (am == MELPS7700_AM_ABS || am == MELPS7700_AM_ABS_X) ? 2 : 1;
+		uint8_t imm_bytes = info->long_m ? 2 : 1;
 		uint32_t addr_val = (addr_bytes == 2) ?
 			((uint32_t)data[0] | ((uint32_t)data[1] << 8)) : data[0];
-		set_operand(op, 0, MELPS7700_OP_IMM, data[addr_bytes]);
+		uint32_t imm_val = (imm_bytes == 2) ?
+			((uint32_t)data[addr_bytes] | ((uint32_t)data[addr_bytes + 1] << 8)) :
+			data[addr_bytes];
+		set_operand(op, 0, MELPS7700_OP_IMM, imm_val);
 		set_operand(op, 1, MELPS7700_OP_MEM, addr_val);
 		op->op_count = 2;
 		return;
@@ -341,28 +355,40 @@ static void fill_detail(const uint8_t *data, melps7700_addr_mode am,
 		set_operand(op, 0, MELPS7700_OP_MEM, read_u24(data));
 		op->op_count = 1;
 		break;
-	case MELPS7700_AM_BIT_DIR:
+	case MELPS7700_AM_BIT_DIR: {
+		uint8_t mb = info->long_m ? 2 : 1;
 		set_operand(op, 0, MELPS7700_OP_MEM, data[0]);
-		set_operand(op, 1, MELPS7700_OP_IMM, data[1]);
+		set_operand(op, 1, MELPS7700_OP_IMM,
+			    mb == 2 ? ((uint32_t)data[1] | ((uint32_t)data[2] << 8)) : data[1]);
 		op->op_count = 2;
 		break;
-	case MELPS7700_AM_BIT_ABS:
+	}
+	case MELPS7700_AM_BIT_ABS: {
+		uint8_t mb = info->long_m ? 2 : 1;
 		set_operand(op, 0, MELPS7700_OP_MEM, (uint32_t)data[0] | ((uint32_t)data[1] << 8));
-		set_operand(op, 1, MELPS7700_OP_IMM, data[2]);
+		set_operand(op, 1, MELPS7700_OP_IMM,
+			    mb == 2 ? ((uint32_t)data[2] | ((uint32_t)data[3] << 8)) : data[2]);
 		op->op_count = 2;
 		break;
-	case MELPS7700_AM_BIT_REL_DIR:
+	}
+	case MELPS7700_AM_BIT_REL_DIR: {
+		uint8_t mb = info->long_m ? 2 : 1;
 		set_operand(op, 0, MELPS7700_OP_MEM, data[0]);
-		set_operand(op, 1, MELPS7700_OP_IMM, data[1]);
-		set_operand(op, 2, MELPS7700_OP_MEM, data[2]);
+		set_operand(op, 1, MELPS7700_OP_IMM,
+			    mb == 2 ? ((uint32_t)data[1] | ((uint32_t)data[2] << 8)) : data[1]);
+		set_operand(op, 2, MELPS7700_OP_MEM, data[1 + mb]);
 		op->op_count = 3;
 		break;
-	case MELPS7700_AM_BIT_REL_ABS:
+	}
+	case MELPS7700_AM_BIT_REL_ABS: {
+		uint8_t mb = info->long_m ? 2 : 1;
 		set_operand(op, 0, MELPS7700_OP_MEM, (uint32_t)data[0] | ((uint32_t)data[1] << 8));
-		set_operand(op, 1, MELPS7700_OP_IMM, data[2]);
-		set_operand(op, 2, MELPS7700_OP_MEM, data[3]);
+		set_operand(op, 1, MELPS7700_OP_IMM,
+			    mb == 2 ? ((uint32_t)data[2] | ((uint32_t)data[3] << 8)) : data[2]);
+		set_operand(op, 2, MELPS7700_OP_MEM, data[2 + mb]);
 		op->op_count = 3;
 		break;
+	}
 	default:
 		break;
 	}
@@ -496,7 +522,7 @@ bool MELPS7700_getInstruction(csh ud, const uint8_t *code, size_t code_len,
 	 */
 	uint8_t extra = 0;
 	switch (entry.insn) {
-	case MELPS7700_INS_LDM:  extra = 1; break;
+	case MELPS7700_INS_LDM:  extra = info->long_m ? 2 : 1; break;
 	case MELPS7700_INS_MVP:
 	case MELPS7700_INS_MVN:
 	case MELPS7700_INS_PER:  extra = 2; break;
@@ -517,19 +543,23 @@ bool MELPS7700_getInstruction(csh ud, const uint8_t *code, size_t code_len,
 
 	{
 		const uint8_t *op_data = code + 1 + prefix_len;
+		uint8_t mask_bytes = info->long_m ? 2 : 1;
 
 		if (entry.insn == MELPS7700_INS_LDM) {
-			/* LDM: address bytes first, then immediate byte.
-			 * DIR:   [dp]  [imm]         → 2 operand bytes
-			 * ABS:   [lo]  [hi]  [imm]   → 3 operand bytes
+			/* LDM: address bytes first, then M-dependent immediate.
+			 * DIR:   [dp]  [imm...]
+			 * ABS:   [lo]  [hi]  [imm...]
 			 */
-			if (op_bytes == 1) {
+			uint8_t addr_bytes = (entry.am == MELPS7700_AM_ABS ||
+					      entry.am == MELPS7700_AM_ABS_X) ? 2 : 1;
+			if (addr_bytes == 1)
 				MCOperand_CreateImm0(MI, op_data[0]);
-				MCOperand_CreateImm0(MI, op_data[1]);
-			} else if (op_bytes == 2) {
+			else
 				MCOperand_CreateImm0(MI, (uint32_t)op_data[0] | ((uint32_t)op_data[1] << 8));
-				MCOperand_CreateImm0(MI, op_data[2]);
-			}
+			if (mask_bytes == 2)
+				MCOperand_CreateImm0(MI, (uint32_t)op_data[addr_bytes] | ((uint32_t)op_data[addr_bytes + 1] << 8));
+			else
+				MCOperand_CreateImm0(MI, op_data[addr_bytes]);
 		} else if (entry.insn == MELPS7700_INS_MVP || entry.insn == MELPS7700_INS_MVN) {
 			MCOperand_CreateImm0(MI, op_data[0]);
 			MCOperand_CreateImm0(MI, op_data[1]);
@@ -537,16 +567,42 @@ bool MELPS7700_getInstruction(csh ud, const uint8_t *code, size_t code_len,
 			MCOperand_CreateImm0(MI, op_data[0]);
 		} else if (entry.insn == MELPS7700_INS_PER) {
 			MCOperand_CreateImm0(MI, (uint32_t)op_data[0] | ((uint32_t)op_data[1] << 8));
+		} else if (entry.am == MELPS7700_AM_BIT_DIR) {
+			/* [dir] [mask...] — M-dependent bitmask */
+			MCOperand_CreateImm0(MI, op_data[0]);
+			if (mask_bytes == 2)
+				MCOperand_CreateImm0(MI, (uint32_t)op_data[1] | ((uint32_t)op_data[2] << 8));
+			else
+				MCOperand_CreateImm0(MI, op_data[1]);
+		} else if (entry.am == MELPS7700_AM_BIT_ABS) {
+			/* [abs_lo] [abs_hi] [mask...] — M-dependent bitmask */
+			MCOperand_CreateImm0(MI, (uint32_t)op_data[0] | ((uint32_t)op_data[1] << 8));
+			if (mask_bytes == 2)
+				MCOperand_CreateImm0(MI, (uint32_t)op_data[2] | ((uint32_t)op_data[3] << 8));
+			else
+				MCOperand_CreateImm0(MI, op_data[2]);
+		} else if (entry.am == MELPS7700_AM_BIT_REL_DIR) {
+			/* [dir] [mask...] [rel] — M-dependent bitmask + branch */
+			MCOperand_CreateImm0(MI, op_data[0]);
+			if (mask_bytes == 2)
+				MCOperand_CreateImm0(MI, (uint32_t)op_data[1] | ((uint32_t)op_data[2] << 8));
+			else
+				MCOperand_CreateImm0(MI, op_data[1]);
+			MCOperand_CreateImm0(MI, op_data[1 + mask_bytes]);
+		} else if (entry.am == MELPS7700_AM_BIT_REL_ABS) {
+			/* [abs_lo] [abs_hi] [mask...] [rel] — M-dependent bitmask + branch */
+			MCOperand_CreateImm0(MI, (uint32_t)op_data[0] | ((uint32_t)op_data[1] << 8));
+			if (mask_bytes == 2)
+				MCOperand_CreateImm0(MI, (uint32_t)op_data[2] | ((uint32_t)op_data[3] << 8));
+			else
+				MCOperand_CreateImm0(MI, op_data[2]);
+			MCOperand_CreateImm0(MI, op_data[2 + mask_bytes]);
 		} else if (op_bytes == 1) {
 			MCOperand_CreateImm0(MI, op_data[0]);
 		} else if (op_bytes == 2) {
 			MCOperand_CreateImm0(MI, (uint32_t)op_data[0] | ((uint32_t)op_data[1] << 8));
 		} else if (op_bytes == 3) {
 			MCOperand_CreateImm0(MI, read_u24(op_data));
-		} else if (op_bytes == 4) {
-			MCOperand_CreateImm0(MI, (uint32_t)op_data[0] | ((uint32_t)op_data[1] << 8));
-			MCOperand_CreateImm0(MI, op_data[2]);
-			MCOperand_CreateImm0(MI, op_data[3]);
 		}
 	}
 

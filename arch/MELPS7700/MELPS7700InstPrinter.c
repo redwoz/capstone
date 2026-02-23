@@ -38,11 +38,11 @@ void MELPS7700_printInst(MCInst *MI, struct SStream *O, void *PrinterInfo)
 	/* Handle instructions with non-standard operand formats */
 	switch ((melps7700_insn)insn_id) {
 	case MELPS7700_INS_LDM:
-		/* LDM #imm, addr — immediate first, then address */
+		/* LDM #imm, addr — immediate (op1, M-dependent width), address (op0) */
 		if (am == MELPS7700_AM_DIR || am == MELPS7700_AM_DIR_X) {
-			SStream_concat(O, " #0x%02x, 0x%02x", op1(MI) & 0xff, op0(MI) & 0xff);
+			SStream_concat(O, " #0x%x, 0x%02x", op1(MI), op0(MI) & 0xff);
 		} else if (am == MELPS7700_AM_ABS || am == MELPS7700_AM_ABS_X) {
-			SStream_concat(O, " #0x%02x, 0x%04x", op1(MI) & 0xff, op0(MI) & 0xffff);
+			SStream_concat(O, " #0x%x, 0x%04x", op1(MI), op0(MI) & 0xffff);
 		}
 		return;
 	case MELPS7700_INS_MVP:
@@ -101,17 +101,17 @@ void MELPS7700_printInst(MCInst *MI, struct SStream *O, void *PrinterInfo)
 		SStream_concat(O, " 0x%06x", op0(MI));
 		break;
 	case MELPS7700_AM_BIT_DIR:
-		SStream_concat(O, " 0x%02x, #%u", op0(MI) & 0xff, (op0(MI) >> 8) & 0xff);
+		SStream_concat(O, " 0x%02x, #0x%x", op0(MI) & 0xff, op1(MI));
 		break;
 	case MELPS7700_AM_BIT_ABS:
-		SStream_concat(O, " 0x%04x, #%u", op0(MI) & 0xffff, op1(MI) & 0xff);
+		SStream_concat(O, " 0x%04x, #0x%x", op0(MI) & 0xffff, op1(MI));
 		break;
 	case MELPS7700_AM_BIT_REL_DIR:
-		SStream_concat(O, " 0x%02x, #%u, 0x%04x", op0(MI) & 0xff, (op0(MI) >> 8) & 0xff,
-			      (uint32_t)((MI->address + insn_size + (int8_t)(op0(MI) >> 16)) & 0xffff));
+		SStream_concat(O, " 0x%02x, #0x%x, 0x%04x", op0(MI) & 0xff, op1(MI),
+			      (uint32_t)((MI->address + insn_size + (int8_t)(op2(MI) & 0xff)) & 0xffff));
 		break;
 	case MELPS7700_AM_BIT_REL_ABS:
-		SStream_concat(O, " 0x%04x, #%u, 0x%04x", op0(MI) & 0xffff, op1(MI) & 0xff,
+		SStream_concat(O, " 0x%04x, #0x%x, 0x%04x", op0(MI) & 0xffff, op1(MI),
 			      (uint32_t)((MI->address + insn_size + (int8_t)(op2(MI) & 0xff)) & 0xffff));
 		break;
 	default:
