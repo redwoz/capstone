@@ -49,7 +49,7 @@ static const char *const MELPS7700_PREFIX89_ROWS[16] = {
 	";*MPYS (DIR),Y;*MPYS (DIR);*MPYS (SR),Y;;*MPYS DIR,X;;*MPYS L(DIR),Y;;*MPYS ABS,Y;;;;*MPYS ABS,X;;*MPYS ABL,X",
 	";*DIVS (DIR,X);;*DIVS SR;;*DIVS DIR;;*DIVS L(DIR);;*DIVS IMM;*EXTZ A;;;*DIVS ABS;;*DIVS ABL",
 	";*DIVS (DIR),Y;*DIVS (DIR);*DIVS (SR),Y;;*DIVS DIR,X;;*DIVS L(DIR),Y;;*DIVS ABS,Y;;;;*DIVS ABS,X;;*DIVS ABL,X",
-	";;;;;;;;;LDT IMM;;;;;;",
+	";;LDT IMM;;;;;;;;;;;;;",
 	";;;;;;;;;;;;;;;",
 	";;;;;;;;;;;;;;;",
 	";;;;;;;;;;;;;;;"
