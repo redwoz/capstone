@@ -337,8 +337,11 @@ static void fill_detail(const uint8_t *data, melps7700_addr_mode am,
 	case MELPS7700_AM_DIR_L_IND_Y:
 	case MELPS7700_AM_SR:
 	case MELPS7700_AM_SR_IND_Y:
-	case MELPS7700_AM_REL:
 		set_operand(op, 0, MELPS7700_OP_MEM, data[0]);
+		op->op_count = 1;
+		break;
+	case MELPS7700_AM_REL:
+		set_operand(op, 0, MELPS7700_OP_MEM, (uint32_t)MI->Operands[0].ImmVal);
 		op->op_count = 1;
 		break;
 	case MELPS7700_AM_ABS:
@@ -512,6 +515,9 @@ bool MELPS7700_getInstruction(csh ud, const uint8_t *code, size_t code_len,
 	}
 
 	op_bytes = mode_operand_bytes(entry.am, entry.insn, info);
+	/* Software manual 4-24: BRA 80 has an 8-bit displacement, 82 a 16-bit one. */
+	if (!prefix_len && opcode == 0x82)
+		op_bytes = 2;
 
 	/* Some instructions have extra operand bytes beyond what the
 	 * base addressing mode encodes:

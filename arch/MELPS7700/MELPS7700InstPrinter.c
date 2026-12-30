@@ -85,9 +85,12 @@ void MELPS7700_printInst(MCInst *MI, struct SStream *O, void *PrinterInfo)
 	case MELPS7700_AM_DIR_L_IND_Y:
 		SStream_concat(O, " 0x%02x", op0(MI));
 		break;
-	case MELPS7700_AM_REL:
-		SStream_concat(O, " 0x%04x", (uint32_t)((MI->address + insn_size + (int8_t)op0(MI)) & 0xffff));
+	case MELPS7700_AM_REL: {
+		/* PC carry/borrow adjusts PG (software manual 2.1.6). */
+		int32_t displacement = insn_size == 3 ? (int16_t)op0(MI) : (int8_t)op0(MI);
+		SStream_concat(O, " 0x%04x", (uint32_t)((MI->address + insn_size + displacement) & 0xffffff));
 		break;
+	}
 	case MELPS7700_AM_ABS:
 	case MELPS7700_AM_ABS_X:
 	case MELPS7700_AM_ABS_Y:
@@ -108,11 +111,11 @@ void MELPS7700_printInst(MCInst *MI, struct SStream *O, void *PrinterInfo)
 		break;
 	case MELPS7700_AM_BIT_REL_DIR:
 		SStream_concat(O, " 0x%02x, #0x%x, 0x%04x", op0(MI) & 0xff, op1(MI),
-			      (uint32_t)((MI->address + insn_size + (int8_t)(op2(MI) & 0xff)) & 0xffff));
+			      (uint32_t)((MI->address + insn_size + (int8_t)(op2(MI) & 0xff)) & 0xffffff));
 		break;
 	case MELPS7700_AM_BIT_REL_ABS:
 		SStream_concat(O, " 0x%04x, #0x%x, 0x%04x", op0(MI) & 0xffff, op1(MI),
-			      (uint32_t)((MI->address + insn_size + (int8_t)(op2(MI) & 0xff)) & 0xffff));
+			      (uint32_t)((MI->address + insn_size + (int8_t)(op2(MI) & 0xff)) & 0xffffff));
 		break;
 	default:
 		break;
