@@ -93,6 +93,12 @@ capstone.pc
 # local files
 _*
 
+# JECS Studio WASM build (project-specific, not for upstream)
+# Ignore generated output in capstone/wasm/; keep its tracked sources.
+wasm/*
+!wasm/build.sh
+!wasm/capstone_wrapper.c
+
 # freebsd ports: generated file with "make makesum" command
 packages/freebsd/ports/devel/capstone/distinfo
 
